@@ -23,8 +23,20 @@ const upload = multer({
 });
 
 app.use(express.json({ limit: '50mb' }));
-// Serving from root directory (Note: This can be a security risk as it serves all files in the root)
-app.use(express.static(__dirname));
+
+// ─── Serve built landing page at root ────────────────────────────────────────
+const landingDistPath = path.join(__dirname, 'landing-page', 'dist');
+app.use(express.static(landingDistPath));
+
+// ─── Serve chatbot static files (app.js, style.css, etc.) ───────────────────
+app.use(express.static(__dirname, {
+  index: false // Don't serve index.html from root — we use the landing page instead
+}));
+
+// ─── Chat route — serves the chatbot ────────────────────────────────────────
+app.get('/chat', (req, res) => {
+  res.sendFile(path.join(__dirname, 'chat.html'));
+});
 
 // ─── System Prompt Builder ──────────────────────────────────────────────────
 function buildSystemPrompt(activeCategory) {
@@ -324,9 +336,9 @@ app.get('/api/models', (req, res) => {
   ]);
 });
 
-// ─── SPA Fallback ────────────────────────────────────────────────────────────
+// ─── SPA Fallback (serves landing page for unknown routes) ───────────────────
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+  res.sendFile(path.join(__dirname, 'landing-page', 'dist', 'index.html'));
 });
 
 app.listen(PORT, () => {
